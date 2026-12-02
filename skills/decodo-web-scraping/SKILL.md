@@ -126,7 +126,7 @@ section. Don't crawl a whole site to find one page.
 ```bash
 decodo map https://docs.example.com --limit 200 -o urls.txt
 wc -l urls.txt; grep -i pricing urls.txt | head
-decodo map https://example.com --select-paths "/blog/*" --exclude-paths "/blog/tag/*" --limit 100
+decodo map https://example.com --select-paths "^/blog/" --exclude-paths "^/blog/tag/" --limit 100
 ```
 
 **Scope every crawl.** Always pass `--limit`, and narrow with `--select-paths` /
@@ -135,8 +135,8 @@ decodo map https://example.com --select-paths "/blog/*" --exclude-paths "/blog/t
 | Flag (map and crawl) | Effect |
 | --- | --- |
 | `--limit <n>` | Max pages. Always set it |
-| `--select-paths <glob>` | Only paths matching, e.g. `"/docs/*"`. Repeatable |
-| `--exclude-paths <glob>` | Skip matching paths. Repeatable |
+| `--select-paths <regex>` | Only paths matching this regular expression (not a glob), e.g. `"^/docs/"`. Repeatable |
+| `--exclude-paths <regex>` | Skip paths matching this regular expression. Repeatable |
 | `--sitemap include\|only\|skip` | Use the sitemap with page links, only it, or ignore it |
 | `--domain-filter domain\|subdomain\|all` | Which hosts to follow |
 | `--geo`, `--locale` | Geo-target the requests |
@@ -150,7 +150,7 @@ crawl id. Keep working, then collect the pages with `crawl results --wait`, whic
 the crawl finishes:
 
 ```bash
-id=$(decodo crawl https://docs.example.com --select-paths "/docs/*" --limit 50)
+id=$(decodo crawl https://docs.example.com --select-paths "^/docs/" --limit 50)
 # ... other work ...
 decodo crawl status "$id"                                 # discovered/completed/failed, status
 decodo crawl results "$id" --wait --progress -o pages.ndjson
