@@ -71,7 +71,7 @@ curl -s https://data.decodo.com/v1/search "${H[@]}" -d '{"query":"rust web scrap
 
 # Map → .results[].content.links[].url
 curl -s https://data.decodo.com/v1/map "${H[@]}" \
-  -d '{"url":"https://example.com","limit":100,"select_paths":["/blog/*"]}'
+  -d '{"url":"https://example.com","limit":100,"select_paths":["^/blog/"]}'
 
 # Crawl: start (returns crawl_id), poll status, then page through results with `next`
 curl -s https://data.decodo.com/v1/crawl "${H[@]}" -d '{"url":"https://example.com","limit":50}'
