@@ -66,7 +66,7 @@ These endpoints sit on the same host and need an API key; a basic auth token is 
 ```bash
 H=(-H "Authorization: Bearer $DECODO_AUTH_TOKEN" -H "Content-Type: application/json" -H "x-integration: agent-skills")
 
-# Web search → parsed JSON with .organic[]
+# Web search → parsed JSON with .search_results[] or .organic[] (read whichever is present)
 curl -s https://data.decodo.com/v1/search "${H[@]}" -d '{"query":"rust web scraping","geo":"DE"}'
 
 # Map → .results[].content.links[].url
