@@ -25,7 +25,8 @@ and <https://help.decodo.com/docs/web-scraping-api-parameters>.
 | `markdown` | bool | Return page content as Markdown |
 | `parse` | bool | Return structured JSON (parse-enabled targets only) |
 | `geo` | string | Country/geo code, e.g. `us`, `de` |
-| `headless` | string | `png` for a screenshot, `html` for rendered HTML |
+| `headless` | string | `html` renders JavaScript in a headless browser: from the start for app-like sites (shops, marketplaces, review and social sites), or on a retry when the page came back empty, under ~200 visible characters, raw HTML or failed with `613`. `png` for a screenshot |
+| `main_content` | bool | Keep only the page's main content, without navigation, headers and footers |
 
 ## Recipes
 
@@ -37,6 +38,19 @@ curl -s https://data.decodo.com/v1/scrape \
   -H "Content-Type: application/json" \
   -H "x-integration: agent-skills" \
   -d '{"target":"universal","url":"https://example.com","markdown":true}'
+```
+
+### JavaScript-heavy page
+
+Retry a page that came back empty, short or as raw HTML with `"headless":"html"`. Add `geo` only
+for a country domain (`.pl`, `.de`, `.co.uk`) or when JavaScript rendering alone still fails.
+
+```bash
+curl -s https://data.decodo.com/v1/scrape \
+  -H "Authorization: Bearer $DECODO_AUTH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "x-integration: agent-skills" \
+  -d '{"target":"universal","url":"https://example.pl","markdown":true,"headless":"html","geo":"Poland"}'
 ```
 
 ### Google SERP, parsed JSON
@@ -88,6 +102,14 @@ The response is an envelope: `{"results":[{ "content": ..., "status_code": ..., 
 The scraped payload is under `results[0].content` — Markdown text when `markdown:true`, a parsed
 object when `parse:true`. Pipe through `jq` and inspect with `jq '.results[0].content | keys'`
 first, since parsed structure is target-specific.
+
+A scrape can fail without an HTTP error:
+
+- **The API could not scrape the target**: HTTP 200 with `{"status":"failed","status_code":613,"message":"..."}`
+  and no `results`. Usually the page needs JavaScript: retry with `"headless":"html"`.
+- **The page did not render**: HTTP 200 with `results[0].status_code` 200, but `content` is empty,
+  only a few characters, or raw HTML. Retry with `"headless":"html"` too; check the content, not
+  the status code.
 
 Prefer the CLI or MCP when available — they handle retries, output formatting, and exit codes
 for you.

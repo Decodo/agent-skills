@@ -3,10 +3,10 @@ name: decodo-web-scraping
 description: >-
   Scrape websites and extract structured web data with Decodo — search the web, map a
   site's URLs, crawl a whole site or section, pull product data from Amazon, Walmart, Target,
-  and collect posts from Reddit, TikTok, YouTube and more. Decodo handles JavaScript rendering,
-  anti-bot/CAPTCHA, proxy rotation, and geo-targeting (125M+ IPs, 195+ locations). Reach for
-  this skill whenever a plain fetch is blocked or returns junk, when a page needs JS to render,
-  or when the user wants search results, a list of a site's pages, many pages of one site,
+  and collect posts from Reddit, TikTok, YouTube and more. Decodo renders JavaScript on request
+  and handles anti-bot/CAPTCHA, proxy rotation, and geo-targeting (125M+ IPs, 195+ locations).
+  Reach for this skill whenever a plain fetch is blocked or returns junk, when a page needs JS
+  to render, or when the user wants search results, a list of a site's pages, many pages of one site,
   e-commerce data, SERP data, or social media data — instead of curl, requests, BeautifulSoup,
   Playwright, Puppeteer, or a hand-written crawler.
 license: MIT
@@ -32,6 +32,30 @@ Use Decodo instead of `curl` / `requests` / `BeautifulSoup` / Playwright when th
 - A screenshot of a rendered page.
 
 If a basic `fetch`/`curl` clearly works and none of the above apply, you don't need Decodo.
+
+## When a scrape comes back empty or blocked
+
+JavaScript rendering is off unless you ask for it, and a page that did not render can still
+come back with exit code 0. Follow these rules on every surface (CLI, MCP, raw API). On the
+CLI, `--headless` and `--geo` are flags of `decodo universal`, not of `decodo scrape`:
+
+```bash
+decodo universal <url> --markdown --headless html                  # render JavaScript
+decodo universal <url> --markdown --headless html --geo "Poland"   # JavaScript + country
+```
+
+1. **Prefer a dedicated target** (`amazon-product`, `google-search`, …) when one exists.
+2. **App-like sites** (shops, marketplaces, review and social sites): render JavaScript from the
+   start (`--headless html`).
+3. **Anything else**: start plain, and retry once with `--headless html` if the page didn't
+   render: empty output, under ~200 visible characters, raw HTML, exit `7` with "not able to
+   scrape the target" on stderr, or API `status_code` `613`.
+4. **Add a country** (`--geo "Poland"`) only for a country domain (`.pl`, `.de`, `.co.uk`) or when
+   JavaScript rendering alone still fails. Not on every retry.
+5. **Don't switch proxy pools**; premium is already the default. If it still fails, retry the
+   same call once more after a few seconds, then report the page as unreadable.
+6. **Check the content, not the exit code.** A block page, CAPTCHA or cookie wall is not data.
+   When a retry worked, tell the user what fixed it (JavaScript, country, or a plain retry).
 
 ## Setup (do this first, in order)
 
@@ -105,6 +129,8 @@ npm install -g @decodo/cli                                # any platform
 ```bash
 decodo scrape https://example.com                  # markdown by default
 decodo scrape https://example.com --country US     # geo-target the request
+decodo universal https://example.com --markdown --headless html.   # render JavaScript
+decodo universal https://example.pl --markdown --headless html --geo "Poland"   # JS + country
 decodo search "best web scraping api" | jq -r '(.search_results // .organic)[].link'   # web search, JSON
 decodo search "query" --geo DE --locale de-DE --page 2           # geo, locale, next page
 decodo map https://example.com --limit 100                       # site URLs, one per line
@@ -247,7 +273,10 @@ stdout is data; logs and errors go to stderr — pipes stay clean.
 | 4 | Validation error | Fix the argument/flag the message names |
 | 5 | Rate limited | Back off and retry; reduce concurrency |
 | 6 | Timeout | Retry with backoff |
-| 7 | Network/server error, or a `faulted` crawl | Retry with backoff |
+| 7 | Network/server error, a `faulted` crawl, or a page that needs JavaScript | If stderr says "not able to scrape the target", retry with `--headless html`. Otherwise retry with backoff |
+
+Exit `0` with empty output or raw HTML means the page didn't render: retry with
+`--headless html` (see **When a scrape comes back empty or blocked**).
 
 ## Search, map and crawl over MCP
 
@@ -267,6 +296,12 @@ The hosted MCP server has the same Data API tools; they also need an API key, no
 Read one `crawl_results` page at a time and keep only what the task needs, rather than
 collecting every page before you start.
 
+`scrape_as_markdown` follows the same rules as the CLI: pass `headless: "html"` from the start
+for app-like sites, or on a retry when the page came back empty, short, as raw HTML or with a
+`613` error, and add `geo` only for a country domain or when JavaScript alone still fails. The
+server returns such pages as a tool error with the next step to try, and reports the target
+site's HTTP status with every page.
+
 ## Raw API fallback (no CLI, no MCP)
 
 ```bash
@@ -276,6 +311,19 @@ curl -s https://data.decodo.com/v1/scrape \
   -H "x-integration: agent-skills" \
   -d '{"target":"universal","url":"https://example.com","markdown":true}'
 ```
+
+For a JavaScript-heavy page, add `"headless":"html"`:
+
+```bash
+curl -s https://data.decodo.com/v1/scrape \
+  -H "Authorization: Bearer $DECODO_AUTH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "x-integration: agent-skills" \
+  -d '{"target":"universal","url":"https://example.com","markdown":true,"headless":"html"}'
+```
+
+A failed scrape still comes back as HTTP 200, with `"status":"failed"`, `"status_code":613` and
+no `results`: retry it with `"headless":"html"`, as in the rules above.
 
 The key is the same API key from the dashboard, sent as a Bearer token. More recipes (parsed SERP,
 screenshots, target names, response shape) in [`references/api-curl.md`](references/api-curl.md).
