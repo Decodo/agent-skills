@@ -47,15 +47,16 @@ decodo universal <url> --markdown --headless html --geo "Poland"   # JavaScript 
 1. **Prefer a dedicated target** (`amazon-product`, `google-search`, …) when one exists.
 2. **App-like sites** (shops, marketplaces, review and social sites): render JavaScript from the
    start (`--headless html`).
-3. **Anything else**: start plain, and retry once with `--headless html` if the page didn't
-   render: empty output, under ~200 visible characters, raw HTML, exit `7` with "not able to
-   scrape the target" on stderr, or API `status_code` `613`.
+3. **Anything else**: start plain, and retry once with `--headless html` if the scrape failed:
+   empty output, under ~200 visible characters, raw HTML, a block page or CAPTCHA, exit `7` with
+   "not able to scrape the target" on stderr, or API `status_code` `613`.
 4. **Add a country** (`--geo "Poland"`) only for a country domain (`.pl`, `.de`, `.co.uk`) or when
    JavaScript rendering alone still fails. Not on every retry.
 5. **Don't switch proxy pools**; premium is already the default. If it still fails, retry the
    same call once more after a few seconds, then report the page as unreadable.
-6. **Check the content, not the exit code.** A block page, CAPTCHA or cookie wall is not data.
-   When a retry worked, tell the user what fixed it (JavaScript, country, or a plain retry).
+6. **Check the content, not the exit code.** A block page, CAPTCHA or cookie wall is a failed
+   scrape even with exit `0`: never use it as data. When a retry worked, tell the user what
+   fixed it (JavaScript, country, or a plain retry).
 
 ## Setup (do this first, in order)
 
@@ -129,7 +130,7 @@ npm install -g @decodo/cli                                # any platform
 ```bash
 decodo scrape https://example.com                  # markdown by default
 decodo scrape https://example.com --country US     # geo-target the request
-decodo universal https://example.com --markdown --headless html.   # render JavaScript
+decodo universal https://example.com --markdown --headless html                 # render JavaScript
 decodo universal https://example.pl --markdown --headless html --geo "Poland"   # JS + country
 decodo search "best web scraping api" | jq -r '(.search_results // .organic)[].link'   # web search, JSON
 decodo search "query" --geo DE --locale de-DE --page 2           # geo, locale, next page
@@ -298,9 +299,9 @@ collecting every page before you start.
 
 `scrape_as_markdown` follows the same rules as the CLI: pass `headless: "html"` from the start
 for app-like sites, or on a retry when the page came back empty, short, as raw HTML or with a
-`613` error, and add `geo` only for a country domain or when JavaScript alone still fails. The
-server returns such pages as a tool error with the next step to try, and reports the target
-site's HTTP status with every page.
+`613` error, and add `geo` only for a country domain or when JavaScript alone still fails.
+Newer server versions return such pages as a tool error with the next step to try; older ones
+return them as a success, so check the content either way.
 
 ## Raw API fallback (no CLI, no MCP)
 
