@@ -48,8 +48,9 @@ decodo universal <url> --markdown --headless html --geo "Poland"   # JavaScript 
 2. **App-like sites** (shops, marketplaces, review and social sites): render JavaScript from the
    start (`--headless html`).
 3. **Anything else**: start plain, and retry once with `--headless html` if the scrape failed:
-   empty output, under ~200 visible characters, raw HTML, a block page or CAPTCHA, exit `7` with
-   "not able to scrape the target" on stderr, or API `status_code` `613`.
+   empty output, under ~200 visible characters, raw HTML, a block page or CAPTCHA, exit `4` with
+   "no content" on stderr, exit `7` with "not able to scrape the target" on stderr, or API
+   `status_code` `613`.
 4. **Add a country** (`--geo "Poland"`) only for a country domain (`.pl`, `.de`, `.co.uk`) or when
    JavaScript rendering alone still fails. Not on every retry.
 5. **Don't switch proxy pools**; premium is already the default. If it still fails, retry the
@@ -276,7 +277,7 @@ stdout is data; logs and errors go to stderr — pipes stay clean.
 | 1 | Generic error | Read stderr |
 | 2 | Usage error (bad flags) | Re-check `--help` |
 | 3 | Auth error | Key missing/invalid, or a basic token on `search`/`map`/`crawl` → redo **Setup step 2** with an API key |
-| 4 | Validation error | Fix the argument/flag the message names |
+| 4 | Validation error, or an empty page | Fix the argument/flag the message names. If it says "Scrape response has no content", the page came back empty: retry with `--headless html` |
 | 5 | Rate limited | Back off and retry; reduce concurrency |
 | 6 | Timeout | Retry with backoff |
 | 7 | Network/server error, a `faulted` crawl, or a page that needs JavaScript | If stderr says "not able to scrape the target", retry with `--headless html`. Otherwise retry with backoff |
