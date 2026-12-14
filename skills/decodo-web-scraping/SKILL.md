@@ -58,6 +58,11 @@ decodo universal <url> --markdown --headless html --geo "Poland"   # JavaScript 
    scrape even with exit `0`: never use it as data. When a retry worked, tell the user what
    fixed it (JavaScript, country, or a plain retry).
 
+A page that keeps failing gets these tries in order, stopping at the first one that returns the
+real page: plain, then `--headless html`, then `--headless html --geo "<country>"` (the site's
+own country when it has one), then that same call once more after a few seconds. After that,
+report the page as unreadable.
+
 ## Setup (do this first, in order)
 
 Pick the lowest-friction path that works.
