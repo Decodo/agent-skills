@@ -10,7 +10,7 @@ Agent skills that teach AI coding agents (Claude Code, Cursor, Codex, Gemini CLI
 Claude Desktop, claude.ai) **when** to reach for [Decodo](https://decodo.com) for web scraping,
 **which** surface to use, and **how** to call it.
 
-Decodo handles JavaScript rendering, anti-bot/CAPTCHA, proxy rotation, and geo-targeting
+Decodo renders JavaScript on request and handles anti-bot/CAPTCHA, proxy rotation, and geo-targeting
 (125M+ IPs across 195+ locations) so agents get clean web data without managing scraping
 infrastructure.
 
