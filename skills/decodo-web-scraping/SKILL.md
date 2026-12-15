@@ -145,7 +145,8 @@ decodo screenshot https://example.com -o shot.png                # PNG must go t
 ```
 
 `search` always returns parsed JSON (the result list under `search_results` or `organic`,
-whichever the response carries, plus `top_stories`, `people_also_ask`, …) and takes
+whichever the response carries, plus `people_also_ask` and `related_searches`; `top_stories` and
+`answer_box` come only with `organic`) and takes
 only `--geo`, `--locale` and `--page`. It has no `--engine`, `--limit` or `--parse`. For a
 specific engine or its full SERP, use the `google-search` or `bing-search` target (below).
 
