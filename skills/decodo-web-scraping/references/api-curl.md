@@ -26,7 +26,7 @@ and <https://help.decodo.com/docs/web-scraping-api-parameters>.
 | `parse` | bool | Return structured JSON (parse-enabled targets only) |
 | `geo` | string | Country/geo code, e.g. `us`, `de` |
 | `headless` | string | `html` renders JavaScript in a headless browser: from the start for app-like sites (shops, marketplaces, review and social sites), or on a retry when the page came back empty, under ~200 visible characters, raw HTML or failed with `613`. `png` for a screenshot |
-| `main_content` | bool | Only with `markdown: true` (a 400 otherwise): keep the page's main content, without navigation, headers and footers |
+| `main_content` | bool | Keep the page's main content, without navigation, headers and footers. Realtime `universal` scrapes only. With `markdown: true` the result is Markdown, otherwise HTML |
 
 ## Recipes
 

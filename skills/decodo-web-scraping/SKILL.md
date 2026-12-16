@@ -309,6 +309,10 @@ for app-like sites, or on a retry when the page came back empty, short, as raw H
 Newer server versions return such pages as a tool error with the next step to try; older ones
 return them as a success, so check the content either way.
 
+`scrape_as_markdown` returns only the page's main content by default (`main_content`). Pass
+`main_content: false` when you need the whole page: to follow navigation or footer links, on
+listing or search pages, or when the result looks incomplete.
+
 ## Raw API fallback (no CLI, no MCP)
 
 ```bash
