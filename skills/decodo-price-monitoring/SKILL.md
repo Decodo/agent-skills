@@ -35,6 +35,28 @@ If it isn't installed or authenticated, set it up first via the **decodo-web-scr
 (`npx @decodo/cli`, then `DECODO_AUTH_TOKEN` / `decodo setup --token`). Everything below assumes
 the CLI works.
 
+## A missing price is a failed read, not a free data point
+
+Retailer pages are the most heavily defended on the web, so a price check fails more often than
+a normal scrape. **A missing `price` does not mean the item is out of stock** — an empty page, a
+block page or a CAPTCHA omits it the same way.
+
+Treat a missing price as a failed read and handle it before it reaches your log:
+
+1. **Check the content, not the exit code.** A block page or cookie wall can still exit `0`.
+   If `price` is absent, the read failed until you have confirmed otherwise on the page itself.
+2. **Retry** following the rules in the **decodo-web-scraping** skill (render JavaScript, then
+   add a country, then one plain retry). The dedicated templates (`amazon-pricing`,
+   `walmart-product`, …) already use the premium pool and their own unblocking, so retry the
+   same target rather than switching to a generic scrape. Flags vary per target — check
+   `decodo <target> --help`.
+3. **Never append a missing price to the log.** Skip the entry or record the failure separately.
+   A `null` in the time series is worse than a gap: in `jq`, `null` compares below every number,
+   so a single failed read will fire a false "price drop" alert (see step 4).
+
+Only after a read genuinely succeeds and the product page shows no price should you treat it as
+out of stock.
+
 ## Pricing targets
 
 | Need | Targets |
@@ -87,18 +109,39 @@ Append one timestamped line per check; the file becomes your time series.
 
 ```bash
 ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-price=$(decodo amazon-pricing B09H74FXNW --parse | jq -r '.results.pricing[0].price')
-printf '{"ts":"%s","sku":"B09H74FXNW","price":%s}\n' "$ts" "$price" >> prices.ndjson
+sku=B09H74FXNW
+price=$(decodo amazon-pricing "$sku" --parse | jq -r '.results.pricing[0].price // empty')
+
+if [ -z "$price" ]; then
+  # Failed read, not a price of zero: keep it out of the series and retry instead.
+  printf '%s  no price for %s — read failed, nothing appended\n' "$ts" "$sku" >&2
+  exit 1
+fi
+
+printf '{"ts":"%s","sku":"%s","price":%s}\n' "$ts" "$sku" "$price" >> prices.ndjson
 ```
+
+`// empty` here makes the failure visible (an empty string you can test) instead of writing the
+string `null` into the log. Without the guard a failed read appends `"price":` — invalid JSON
+that breaks every later `jq` pass over the file.
 
 ## 4. Detect a drop
 
 Compare the two most recent records:
 
 ```bash
-tail -2 prices.ndjson | jq -s 'if (.[1].price < .[0].price)
-  then "DROP \(.[0].price) → \(.[1].price)" else "no drop (\(.[1].price))" end'
+tail -2 prices.ndjson | jq -s '
+  if length < 2 then "not enough history"
+  elif (.[0].price | type) != "number" or (.[1].price | type) != "number"
+    then "incomplete record — check the log"
+  elif .[1].price < .[0].price
+    then "DROP \(.[0].price) → \(.[1].price)"
+  else "no drop (\(.[1].price))" end'
 ```
+
+The type check is the safety net for step 3's guard. `null < 5` is **true** in `jq`, so a single
+failed read written into the log as `null` would otherwise report a drop to every alert you have
+wired up.
 
 Schedule step 3 (e.g. a cron job) to build history; run step 4 after each append to alert.
 
@@ -108,7 +151,9 @@ Schedule step 3 (e.g. a cron job) to build history; run step 4 after each append
   storefront/locale changes both price and availability.
 - `price` is a number; `price_str` keeps the currency symbol (e.g. `$79.99`), `price_old` is the
   pre-discount price when present.
-- Out-of-stock or blocked variants may omit `price` — guard jq with `// empty` or `// "n/a"`.
+- A missing `price` means the read failed or the item is genuinely unavailable, and you cannot
+  tell which from the JSON alone — retry before you record it, and never log it as `null`
+  (see **A missing price is a failed read**).
 - Exit 5 (rate limited) → lower frequency / back off. Exit 3 (auth) → recheck the token (see
   decodo-web-scraping). Exit codes are listed in that skill.
 

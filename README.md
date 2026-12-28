@@ -25,7 +25,7 @@ Without a skill, an agent defaults to _curl_, Requests, or Playwright – tools 
 
 | Skill | What it does |
 | --- | --- |
-| [`decodo-web-scraping`](skills/decodo-web-scraping/SKILL.md) | Core routing layer for web scraping, Google/Bing search, Amazon/Walmart/Target eCommerce, and Reddit/TikTok/YouTube social data. Routes across the decodo CLI, the hosted MCP server, and the raw HTTP API depending on the agent's environment. |
+| [`decodo-web-scraping`](skills/decodo-web-scraping/SKILL.md) | Core routing layer for web scraping, Google/Bing search, Amazon/Walmart/Target eCommerce, and TikTok/YouTube social data. Routes across the decodo CLI, the hosted MCP server, and the raw HTTP API depending on the agent's environment. |
 | [`decodo-price-monitoring`](skills/decodo-price-monitoring/SKILL.md) | Pricing workflow: get a current price, find the cheapest seller across retailers, and track prices over time to catch drops (Amazon, Walmart, Target, Google Shopping). Builds on the _decodo-web-scraping_ skill. |
 
 More workflow skills (e.g., competitive intelligence) will be introduced in the future.
